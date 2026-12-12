@@ -1,0 +1,1 @@
+# salon-booking-n8n-agent
