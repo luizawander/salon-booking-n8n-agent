@@ -1,12 +1,12 @@
-# 💇‍♀️ Bella Vitta — Salon Booking n8n Agent
+# Bella Vitta — Salon Booking n8n Agent
 
 Sistema inteligente de automação de agendamentos, atendimento via e-mail e controle financeiro para o salão de beleza **Bella Vitta**, utilizando **n8n** como orquestrador e backend, integrado ao **Google Gemini**, **Gmail**, **Google Calendar**, **Google Sheets** e uma interface web dedicada.
 
-> 📚 **Contexto acadêmico:** Este repositório compõe o **Trabalho de Conclusão da Disciplina de Workflow Low-code e No-code** (Prof. João Paulo Nogueira Cavalcante — Dezembro/2026).
+> **Contexto acadêmico:** Este repositório compõe o **Trabalho de Conclusão da Disciplina de Workflow Low-code e No-code**
 
 ---
 
-## 🎯 Objetivo do Projeto
+## Objetivo do Projeto
 
 Automatizar de ponta a ponta o gerenciamento de agendamentos do salão **Bella Vitta**, permitindo que clientes interajam via **e-mail** (e também por uma **interface web** conectada aos webhooks do n8n) para:
 
@@ -17,7 +17,7 @@ Automatizar de ponta a ponta o gerenciamento de agendamentos do salão **Bella V
 
 ---
 
-## 🕒 Regras de Funcionamento do Salão
+## Regras de Funcionamento do Salão
 
 | Regra | Definição |
 |---|---|
@@ -28,7 +28,7 @@ Automatizar de ponta a ponta o gerenciamento de agendamentos do salão **Bella V
 
 ---
 
-## 📋 Catálogo de Serviços
+## Catálogo de Serviços
 
 | Serviço | Valor |
 |---|---|
@@ -41,7 +41,7 @@ Automatizar de ponta a ponta o gerenciamento de agendamentos do salão **Bella V
 
 ---
 
-## 💰 Controle Financeiro (Google Sheets)
+## Controle Financeiro (Google Sheets)
 
 Cada agendamento confirmado é registrado automaticamente na planilha de controle financeiro no Google Drive com os seguintes campos:
 
@@ -57,7 +57,7 @@ Cada agendamento confirmado é registrado automaticamente na planilha de control
 
 ---
 
-## 🏗️ Arquitetura e Tecnologias
+## Arquitetura e Tecnologias
 
 - **Orquestração e Backend:** [n8n](https://n8n.io/) (Docker)
 - **Inteligência Artificial:** Google Gemini (interpretação de linguagem natural e chamada de ferramentas)
@@ -68,7 +68,7 @@ Cada agendamento confirmado é registrado automaticamente na planilha de control
 
 ---
 
-## 🚀 Como Executar Localmente
+## Como Executar Localmente
 
 ### Pré-requisitos
 - [Docker](https://www.docker.com/) e Docker Compose instalados
@@ -95,7 +95,7 @@ docker compose down
 
 ---
 
-## 📁 Estrutura do Repositório
+## Estrutura do Repositório
 
 ```text
 .
@@ -108,6 +108,6 @@ docker compose down
 
 ---
 
-## 📄 Licença
+## Licença
 
 Este projeto está sob a licença [MIT](LICENSE).
