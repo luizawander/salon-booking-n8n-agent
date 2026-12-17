@@ -1,0 +1,613 @@
+{
+  "name": "Cancel salon appointment",
+  "description": "Cancels a Bella Vitta appointment by deleting the Google Calendar event, removing the matching row in Google Sheets by id_agendamento, and updating status to cancelado in appointments_logs. Inputs: email_cliente, id_agendamento, data_agendamento, hora_age",
+  "nodes": [
+    {
+      "id": "c70c9b63-2f6b-404a-9df3-d65f63d7348b",
+      "name": "When Called by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        176
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "email_cliente",
+              "type": "string"
+            },
+            {
+              "name": "id_agendamento",
+              "type": "string"
+            },
+            {
+              "name": "data_agendamento",
+              "type": "string"
+            },
+            {
+              "name": "hora_agendamento",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fd4a1370-144d-497f-aa6e-82c83f3f7cab",
+      "name": "Search Client Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        272,
+        288
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "primary"
+        },
+        "returnAll": true,
+        "timeMin": "={{ DateTime.now().setZone('America/Sao_Paulo').minus({ days: 1 }).toISO() }}",
+        "timeMax": "={{ DateTime.now().setZone('America/Sao_Paulo').plus({ months: 6 }).toISO() }}",
+        "options": {
+          "query": "={{ String($('When Called by Another Workflow').first().json.email_cliente || '').trim().toLowerCase() }}",
+          "orderBy": "startTime",
+          "recurringEventHandling": "expand",
+          "showDeleted": false,
+          "timeZone": {
+            "__rl": true,
+            "mode": "id",
+            "value": "America/Sao_Paulo",
+            "cachedResultName": "America/Sao_Paulo"
+          }
+        }
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fESwrYQ3alqzmP1H",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "id": "22a011ba-1c95-4c28-911a-f63dbfa92233",
+      "name": "Match Appointment to Cancel",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        496,
+        288
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "match-result",
+              "name": "match",
+              "type": "object",
+              "value": "={{ (() => {\n  // Locate the single client appointment matching id_agendamento or date/time\n  const zone = 'America/Sao_Paulo';\n  const input = $('When Called by Another Workflow').first().json;\n  const clientEmail = String(input.email_cliente || '').trim().toLowerCase();\n  const targetId = String(input.id_agendamento || '').trim().toLowerCase();\n  const targetDateRaw = String(input.data_agendamento || '').trim();\n  const targetTimeRaw = String(input.hora_agendamento || '').trim();\n\n  if (!clientEmail || !clientEmail.includes('@')) {\n    return { found: false, code: 'INVALID_EMAIL', message: 'E-mail do cliente inválido ou não informado.' };\n  }\n  if (!targetId && !targetDateRaw && !targetTimeRaw) {\n    return { found: false, code: 'MISSING_IDENTIFIER', message: 'Informe o id_agendamento ou a data e o horário do agendamento que deseja cancelar.' };\n  }\n\n  let normalizedDate = '';\n  if (targetDateRaw) {\n    let dt = DateTime.fromFormat(targetDateRaw, 'dd/MM/yyyy', { zone });\n    if (!dt.isValid) dt = DateTime.fromFormat(targetDateRaw, 'yyyy-MM-dd', { zone });\n    if (dt.isValid) normalizedDate = dt.toFormat('dd/MM/yyyy');\n  }\n  let normalizedTime = '';\n  const tm = targetTimeRaw.match(/^(\\d{1,2}):(\\d{2})$/);\n  if (tm) {\n    normalizedTime = String(Number(tm[1])).padStart(2, '0') + ':' + tm[2];\n  }\n\n  const extractField = (desc, label) => {\n    const m = String(desc || '').match(new RegExp(label + ':\\\\s*(.+)', 'i'));\n    return m ? m[1].trim() : '';\n  };\n\n  const rawItems = $('Search Client Events').all().map(i => i.json).filter(e => e && e.id && e.status !== 'cancelled');\n  const clientEvents = rawItems.filter(ev => {\n    const attendees = Array.isArray(ev.attendees) ? ev.attendees.map(a => String(a.email || '').toLowerCase()) : [];\n    const desc = String(ev.description || '').toLowerCase();\n    return attendees.includes(clientEmail) || desc.includes(clientEmail);\n  }).map(ev => {\n    const startIso = ev.start?.dateTime || ev.start?.date || '';\n    const startDt = startIso ? DateTime.fromISO(startIso, { zone }) : null;\n    const desc = ev.description || '';\n    return {\n      calendarEventId: ev.id,\n      idAgendamento: extractField(desc, 'id_agendamento') || ev.id,\n      dataAgendamento: startDt && startDt.isValid ? startDt.toFormat('dd/MM/yyyy') : '',\n      horaAgendamento: startDt && startDt.isValid ? startDt.toFormat('HH:mm') : '',\n      nomeCliente: extractField(desc, 'Cliente'),\n      emailCliente: clientEmail,\n      nomeServico: extractField(desc, 'Serviço') || String(ev.summary || '').split(' - ')[0].trim(),\n      valorFormatado: extractField(desc, 'Valor'),\n    };\n  });\n\n  const matches = clientEvents.filter(ev => {\n    if (targetId) {\n      return ev.idAgendamento.toLowerCase() === targetId || ev.calendarEventId.toLowerCase() === targetId;\n    }\n    const dateOk = normalizedDate ? ev.dataAgendamento === normalizedDate : true;\n    const timeOk = normalizedTime ? ev.horaAgendamento === normalizedTime : true;\n    return dateOk && timeOk;\n  });\n\n  if (matches.length === 0) {\n    return { found: false, code: 'NOT_FOUND', message: 'Nenhum agendamento encontrado com os dados informados para o e-mail ' + clientEmail + '.' };\n  }\n  if (matches.length > 1) {\n    const list = matches.map(m => m.idAgendamento + ' (' + m.nomeServico + ' em ' + m.dataAgendamento + ' às ' + m.horaAgendamento + ')').join('; ');\n    return { found: false, code: 'AMBIGUOUS', message: 'Encontramos mais de um agendamento correspondente. Por favor, informe o id_agendamento exato: ' + list };\n  }\n\n  return { found: true, code: 'FOUND', message: '', ...matches[0] };\n})() }}"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "30461230-9924-4728-9075-2023823bbee7",
+      "name": "Was Appointment Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        720,
+        288
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check-found",
+              "leftValue": "={{ $('Match Appointment to Cancel').item.json.match.found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "480b471c-4a4f-4d15-be6f-c2c69466961c",
+      "name": "Delete Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        192
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "primary"
+        },
+        "eventId": "={{ $('Match Appointment to Cancel').first().json.match.calendarEventId }}",
+        "options": {
+          "sendUpdates": "all"
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fESwrYQ3alqzmP1H",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "id": "057e3288-c801-4fbb-a292-b1c5890cf585",
+      "name": "Find Financial Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        192
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "Bella Vitta - Controle Financeiro"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Página1"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "id_agendamento",
+              "lookupValue": "={{ $('Match Appointment to Cancel').first().json.match.idAgendamento }}"
+            }
+          ]
+        },
+        "combineFilters": "AND",
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "boU7sJt4grj4a6Oj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "26533b6f-db96-4ab4-8fb8-8d3d0203fe4b",
+      "name": "Was Financial Row Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1248,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check-row-number",
+              "leftValue": "={{ Number($('Find Financial Row').first().json.row_number || 0) }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f29e1487-1c74-4213-a863-24b83fb413f9",
+      "name": "Delete Financial Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1280,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "delete",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "Bella Vitta - Controle Financeiro"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Página1"
+        },
+        "toDelete": "rows",
+        "startIndex": "={{ Number($('Find Financial Row').first().json.row_number) }}",
+        "numberToDelete": 1
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "boU7sJt4grj4a6Oj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "8accf2fd-eb48-45d2-ae6c-8a5a721e7370",
+      "name": "Mark Appointment Cancelled",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "7Hpjo9WXk0KUUwVh",
+          "cachedResultName": "appointments_logs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "idAgendamento",
+              "condition": "eq",
+              "keyValue": "={{ $('Match Appointment to Cancel').first().json.match.idAgendamento }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "cancelado"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ae585f11-8c8f-41fd-8f4e-6e3165874b80",
+      "name": "Return Not Found Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        272
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "success",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "code",
+              "name": "code",
+              "value": "={{ $('Match Appointment to Cancel').item.json.match.code }}",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "={{ $('Match Appointment to Cancel').item.json.match.message }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4d01a8de-b5d2-48e8-aac0-7c6d0cd61e80",
+      "name": "Return Cancellation Confirmation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1776,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "success",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "value": "cancelado",
+              "type": "string"
+            },
+            {
+              "id": "id-agendamento",
+              "name": "id_agendamento",
+              "value": "={{ $('Match Appointment to Cancel').first().json.match.idAgendamento }}",
+              "type": "string"
+            },
+            {
+              "id": "calendar-event-id",
+              "name": "calendar_event_id",
+              "value": "={{ $('Match Appointment to Cancel').first().json.match.calendarEventId }}",
+              "type": "string"
+            },
+            {
+              "id": "data-agendamento",
+              "name": "data_agendamento",
+              "value": "={{ $('Match Appointment to Cancel').first().json.match.dataAgendamento }}",
+              "type": "string"
+            },
+            {
+              "id": "hora-agendamento",
+              "name": "hora_agendamento",
+              "value": "={{ $('Match Appointment to Cancel').first().json.match.horaAgendamento }}",
+              "type": "string"
+            },
+            {
+              "id": "nome-cliente",
+              "name": "nome_cliente",
+              "value": "={{ $('Match Appointment to Cancel').first().json.match.nomeCliente }}",
+              "type": "string"
+            },
+            {
+              "id": "email-cliente",
+              "name": "email_cliente",
+              "value": "={{ $('Match Appointment to Cancel').first().json.match.emailCliente }}",
+              "type": "string"
+            },
+            {
+              "id": "nome-servico",
+              "name": "nome_servico",
+              "value": "={{ $('Match Appointment to Cancel').first().json.match.nomeServico }}",
+              "type": "string"
+            },
+            {
+              "id": "financial-row-deleted",
+              "name": "financial_row_deleted",
+              "value": "={{ Number($('Find Financial Row').first().json.row_number || 0) >= 2 }}",
+              "type": "boolean"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "={{ 'Agendamento ' + $('Match Appointment to Cancel').first().json.match.idAgendamento + ' (' + $('Match Appointment to Cancel').first().json.match.nomeServico + ' em ' + $('Match Appointment to Cancel').first().json.match.dataAgendamento + ' às ' + $('Match Appointment to Cancel').first().json.match.horaAgendamento + ') cancelado com sucesso.' }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "When Called by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Search Client Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Client Events": {
+      "main": [
+        [
+          {
+            "node": "Match Appointment to Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Appointment to Cancel": {
+      "main": [
+        [
+          {
+            "node": "Was Appointment Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was Appointment Found?": {
+      "main": [
+        [
+          {
+            "node": "Delete Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Not Found Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Find Financial Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Financial Row": {
+      "main": [
+        [
+          {
+            "node": "Was Financial Row Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was Financial Row Found?": {
+      "main": [
+        [
+          {
+            "node": "Delete Financial Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Appointment Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Financial Row": {
+      "main": [
+        [
+          {
+            "node": "Mark Appointment Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Appointment Cancelled": {
+      "main": [
+        [
+          {
+            "node": "Return Cancellation Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [
+    {
+      "id": "57871781-8046-4358-8900-30f5c7f65c42",
+      "name": "Locate appointment",
+      "nodeNames": [
+        "Search Client Events",
+        "Match Appointment to Cancel",
+        "Was Appointment Found?"
+      ],
+      "description": "Searches client events in Google Calendar and resolves the unique booking to cancel"
+    },
+    {
+      "id": "923e17f8-1435-4ece-9bbc-2efda8b0bf99",
+      "name": "Remove from Calendar and Sheets",
+      "nodeNames": [
+        "Delete Calendar Event",
+        "Find Financial Row",
+        "Was Financial Row Found?"
+      ],
+      "description": "Deletes the Google Calendar event and looks up the matching row by id_agendamento in Sheets"
+    },
+    {
+      "id": "1684cd8c-5b83-4459-8267-f7de00eb54b7",
+      "name": "Update log and confirm",
+      "nodeNames": [
+        "Mark Appointment Cancelled",
+        "Return Cancellation Confirmation"
+      ],
+      "description": "Marks status as cancelado in appointments_logs and returns structured cancellation confirmation"
+    }
+  ],
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "subworkflow"
+    },
+    {
+      "name": "bella-vitta"
+    },
+    {
+      "name": "tool"
+    }
+  ]
+}
