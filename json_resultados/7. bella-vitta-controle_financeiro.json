@@ -1,0 +1,155 @@
+{
+  "projeto": "Bella Vitta — Salon Booking n8n Agent",
+  "categoria": "controle_financeiro",
+  "exportadoEm": "2026-12-17T23:33:37.655Z",
+  "totalRegistros": 2,
+  "registros": [
+    {
+      "id": 12,
+      "createdAt": "2026-12-17T23:33:13.074Z",
+      "category": "controle_financeiro",
+      "source": "web",
+      "status": "sucesso",
+      "id_agendamento": null,
+      "email_cliente": null,
+      "input": {
+        "action": "get_finance"
+      },
+      "output": {
+        "success": true,
+        "currency": "BRL",
+        "totalActiveBookings": 1,
+        "totalCancelledBookings": 1,
+        "totalRevenue": 150,
+        "totalRevenueFormatted": "R$ 150,00",
+        "entries": [
+          {
+            "id_agendamento": "BV-20261221-1200-6877",
+            "data_agendamento": "21/12/2026",
+            "hora_agendamento": "12:00",
+            "nome_cliente": "Luiza de Sales",
+            "email_cliente": "luizateste@gmail.com",
+            "nome_servico": "Coloração",
+            "valor_servico": 150
+          }
+        ],
+        "history": [
+          {
+            "id_agendamento": "BV-20261219-1330-3415",
+            "status": "cancelado",
+            "data_agendamento": "19/12/2026",
+            "hora_agendamento": "13:30",
+            "nome_cliente": "Luiza de Sales",
+            "email_cliente": "luizateste@gmail.com",
+            "nome_servico": "Manicure",
+            "valor_servico": 40,
+            "source": "web",
+            "createdAt": "2026-12-17T23:32:16.561Z"
+          },
+          {
+            "id_agendamento": "BV-20261221-1200-6877",
+            "status": "confirmado",
+            "data_agendamento": "21/12/2026",
+            "hora_agendamento": "12:00",
+            "nome_cliente": "Luiza de Sales",
+            "email_cliente": "luizateste@gmail.com",
+            "nome_servico": "Coloração",
+            "valor_servico": 150,
+            "source": "web",
+            "createdAt": "2026-12-17T23:20:40.357Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "createdAt": "2026-12-17T23:29:18.419Z",
+      "category": "controle_financeiro",
+      "source": "web",
+      "status": "sucesso",
+      "id_agendamento": null,
+      "email_cliente": null,
+      "input": {
+        "action": "get_finance"
+      },
+      "output": {
+        "success": true,
+        "currency": "BRL",
+        "totalActiveBookings": 1,
+        "totalCancelledBookings": 0,
+        "totalRevenue": 150,
+        "totalRevenueFormatted": "R$ 150,00",
+        "entries": [
+          {
+            "id_agendamento": "BV-20261221-1200-6877",
+            "data_agendamento": "21/12/2026",
+            "hora_agendamento": "12:00",
+            "nome_cliente": "Luiza de Sales",
+            "email_cliente": "luizateste@gmail.com",
+            "nome_servico": "Coloração",
+            "valor_servico": 150
+          }
+        ],
+        "history": [
+          {
+            "id_agendamento": "BV-20261221-1200-6877",
+            "status": "confirmado",
+            "data_agendamento": "21/12/2026",
+            "hora_agendamento": "12:00",
+            "nome_cliente": "Luiza de Sales",
+            "email_cliente": "luizateste@gmail.com",
+            "nome_servico": "Coloração",
+            "valor_servico": 150,
+            "source": "web",
+            "createdAt": "2026-12-17T23:20:40.357Z"
+          }
+        ]
+      }
+    }
+  ],
+  "ultimaRespostaInterface": {
+    "success": true,
+    "currency": "BRL",
+    "totalActiveBookings": 1,
+    "totalCancelledBookings": 1,
+    "totalRevenue": 150,
+    "totalRevenueFormatted": "R$ 150,00",
+    "entries": [
+      {
+        "id_agendamento": "BV-20261221-1200-6877",
+        "data_agendamento": "21/12/2026",
+        "hora_agendamento": "12:00",
+        "nome_cliente": "Luiza de Sales",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_servico": "Coloração",
+        "valor_servico": 150
+      }
+    ],
+    "history": [
+      {
+        "id_agendamento": "BV-20261219-1330-3415",
+        "status": "cancelado",
+        "data_agendamento": "19/12/2026",
+        "hora_agendamento": "13:30",
+        "nome_cliente": "Luiza de Sales",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_servico": "Manicure",
+        "valor_servico": 40,
+        "source": "web",
+        "createdAt": "2026-12-17T23:32:16.561Z"
+      },
+      {
+        "id_agendamento": "BV-20261221-1200-6877",
+        "status": "confirmado",
+        "data_agendamento": "21/12/2026",
+        "hora_agendamento": "12:00",
+        "nome_cliente": "Luiza de Sales",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_servico": "Coloração",
+        "valor_servico": 150,
+        "source": "web",
+        "createdAt": "2026-12-17T23:20:40.357Z"
+      }
+    ]
+  }
+}

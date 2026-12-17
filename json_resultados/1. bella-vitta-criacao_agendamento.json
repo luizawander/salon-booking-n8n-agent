@@ -1,0 +1,73 @@
+{
+  "projeto": "Bella Vitta — Salon Booking n8n Agent",
+  "categoria": "criacao_agendamento",
+  "exportadoEm": "2026-12-17T23:20:42.289Z",
+  "totalRegistros": 2,
+  "registros": [
+    {
+      "id": 5,
+      "createdAt": "2026-12-17T23:20:41.179Z",
+      "category": "criacao_agendamento",
+      "source": "web",
+      "status": "confirmado",
+      "id_agendamento": "BV-20261221-1200-6877",
+      "email_cliente": "luizateste@gmail.com",
+      "input": {
+        "nome_cliente": "Luiza de Sales",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_servico": "Coloração",
+        "data_agendamento": "21/12/2026",
+        "hora_agendamento": "12:00"
+      },
+      "output": {
+        "success": true,
+        "status": "confirmado",
+        "id_agendamento": "BV-20261221-1200-6877",
+        "calendar_event_id": "btpjdb3kbe094oo7f43pe4ca40",
+        "data_agendamento": "21/12/2026",
+        "hora_agendamento": "12:00",
+        "nome_cliente": "Luiza de Sales",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_servico": "Coloração",
+        "valor_servico": 150,
+        "valor_formatado": "R$ 150,00",
+        "calendar_link": "https://www.google.com/calendar/event?eid=YnRwamRiM2tiZTA5NG9vN2Y0M3BlNGNhNDAgbHVpemFzYWxlc2dpdGh1YkBt"
+      }
+    },
+    {
+      "id": 4,
+      "createdAt": "2026-12-17T23:17:33.494Z",
+      "category": "criacao_agendamento",
+      "source": "web",
+      "status": "recusado",
+      "id_agendamento": null,
+      "email_cliente": "luizateste@gmail.com",
+      "input": {
+        "nome_cliente": "Luiza de Sales",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_servico": "Coloração",
+        "data_agendamento": "20/12/2026",
+        "hora_agendamento": "12:00"
+      },
+      "output": {
+        "success": false,
+        "code": "VALIDATION_ERROR",
+        "message": "O salão Bella Vitta não funciona aos domingos. Atendemos de segunda a sexta (08:00 às 20:00) e aos sábados (08:00 às 14:00)."
+      }
+    }
+  ],
+  "ultimaRespostaInterface": {
+    "success": true,
+    "status": "confirmado",
+    "id_agendamento": "BV-20261221-1200-6877",
+    "calendar_event_id": "btpjdb3kbe094oo7f43pe4ca40",
+    "data_agendamento": "21/12/2026",
+    "hora_agendamento": "12:00",
+    "nome_cliente": "Luiza de Sales",
+    "email_cliente": "luizateste@gmail.com",
+    "nome_servico": "Coloração",
+    "valor_servico": 150,
+    "valor_formatado": "R$ 150,00",
+    "calendar_link": "https://www.google.com/calendar/event?eid=YnRwamRiM2tiZTA5NG9vN2Y0M3BlNGNhNDAgbHVpemFzYWxlc2dpdGh1YkBt"
+  }
+}

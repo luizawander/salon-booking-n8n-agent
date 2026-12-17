@@ -1,0 +1,200 @@
+{
+  "projeto": "Bella Vitta — Salon Booking n8n Agent",
+  "categoria": "catalogo_servicos",
+  "exportadoEm": "2026-12-17T23:24:52.191Z",
+  "totalRegistros": 2,
+  "registros": [
+    {
+      "id": 6,
+      "createdAt": "2026-12-17T23:24:35.062Z",
+      "category": "catalogo_servicos",
+      "source": "web",
+      "status": "sucesso",
+      "id_agendamento": null,
+      "email_cliente": null,
+      "input": {
+        "action": "list_services"
+      },
+      "output": {
+        "success": true,
+        "salonName": "Bella Vitta",
+        "currency": "BRL",
+        "businessHours": {
+          "weekdays": "Segunda a Sexta, 08:00 às 20:00",
+          "saturday": "Sábado, 08:00 às 14:00",
+          "sunday": "Fechado",
+          "appointmentDurationMinutes": 30
+        },
+        "services": [
+          {
+            "serviceCode": "corte-cabelo-feminino",
+            "name": "Corte de Cabelo Feminino",
+            "price": 85,
+            "priceFormatted": "R$ 85,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "escova-progressiva",
+            "name": "Escova Progressiva",
+            "price": 220,
+            "priceFormatted": "R$ 220,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "coloracao",
+            "name": "Coloração",
+            "price": 150,
+            "priceFormatted": "R$ 150,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "manicure",
+            "name": "Manicure",
+            "price": 40,
+            "priceFormatted": "R$ 40,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "pedicure",
+            "name": "Pedicure",
+            "price": 40,
+            "priceFormatted": "R$ 40,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "design-sobrancelha",
+            "name": "Design de Sobrancelha",
+            "price": 40,
+            "priceFormatted": "R$ 40,00",
+            "durationMinutes": 30
+          }
+        ],
+        "totalServices": 6
+      }
+    },
+    {
+      "id": 3,
+      "createdAt": "2026-12-17T23:15:28.992Z",
+      "category": "catalogo_servicos",
+      "source": "web",
+      "status": "sucesso",
+      "id_agendamento": null,
+      "email_cliente": null,
+      "input": {
+        "action": "list_services"
+      },
+      "output": {
+        "success": true,
+        "salonName": "Bella Vitta",
+        "currency": "BRL",
+        "businessHours": {
+          "weekdays": "Segunda a Sexta, 08:00 às 20:00",
+          "saturday": "Sábado, 08:00 às 14:00",
+          "sunday": "Fechado",
+          "appointmentDurationMinutes": 30
+        },
+        "services": [
+          {
+            "serviceCode": "corte-cabelo-feminino",
+            "name": "Corte de Cabelo Feminino",
+            "price": 85,
+            "priceFormatted": "R$ 85,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "escova-progressiva",
+            "name": "Escova Progressiva",
+            "price": 220,
+            "priceFormatted": "R$ 220,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "coloracao",
+            "name": "Coloração",
+            "price": 150,
+            "priceFormatted": "R$ 150,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "manicure",
+            "name": "Manicure",
+            "price": 40,
+            "priceFormatted": "R$ 40,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "pedicure",
+            "name": "Pedicure",
+            "price": 40,
+            "priceFormatted": "R$ 40,00",
+            "durationMinutes": 30
+          },
+          {
+            "serviceCode": "design-sobrancelha",
+            "name": "Design de Sobrancelha",
+            "price": 40,
+            "priceFormatted": "R$ 40,00",
+            "durationMinutes": 30
+          }
+        ],
+        "totalServices": 6
+      }
+    }
+  ],
+  "ultimaRespostaInterface": {
+    "success": true,
+    "salonName": "Bella Vitta",
+    "currency": "BRL",
+    "businessHours": {
+      "weekdays": "Segunda a Sexta, 08:00 às 20:00",
+      "saturday": "Sábado, 08:00 às 14:00",
+      "sunday": "Fechado",
+      "appointmentDurationMinutes": 30
+    },
+    "services": [
+      {
+        "serviceCode": "corte-cabelo-feminino",
+        "name": "Corte de Cabelo Feminino",
+        "price": 85,
+        "priceFormatted": "R$ 85,00",
+        "durationMinutes": 30
+      },
+      {
+        "serviceCode": "escova-progressiva",
+        "name": "Escova Progressiva",
+        "price": 220,
+        "priceFormatted": "R$ 220,00",
+        "durationMinutes": 30
+      },
+      {
+        "serviceCode": "coloracao",
+        "name": "Coloração",
+        "price": 150,
+        "priceFormatted": "R$ 150,00",
+        "durationMinutes": 30
+      },
+      {
+        "serviceCode": "manicure",
+        "name": "Manicure",
+        "price": 40,
+        "priceFormatted": "R$ 40,00",
+        "durationMinutes": 30
+      },
+      {
+        "serviceCode": "pedicure",
+        "name": "Pedicure",
+        "price": 40,
+        "priceFormatted": "R$ 40,00",
+        "durationMinutes": 30
+      },
+      {
+        "serviceCode": "design-sobrancelha",
+        "name": "Design de Sobrancelha",
+        "price": 40,
+        "priceFormatted": "R$ 40,00",
+        "durationMinutes": 30
+      }
+    ],
+    "totalServices": 6
+  }
+}

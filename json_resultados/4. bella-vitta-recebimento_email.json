@@ -1,0 +1,86 @@
+{
+  "projeto": "Bella Vitta — Salon Booking n8n Agent",
+  "categoria": "recebimento_email",
+  "exportadoEm": "2026-12-17T23:29:51.314Z",
+  "totalRegistros": 1,
+  "registros": [
+    {
+      "id": 1,
+      "createdAt": "2026-12-17T23:01:34.710Z",
+      "category": "recebimento_email",
+      "source": "email",
+      "status": "recebido",
+      "id_agendamento": null,
+      "email_cliente": "luizateste@gmail.com",
+      "input": {
+        "id": "1a2863cea14d1d94",
+        "threadId": "1a2863cea14d1d94",
+        "labelIds": [
+          "UNREAD",
+          "IMPORTANT",
+          "CATEGORY_PERSONAL",
+          "INBOX"
+        ],
+        "sizeEstimate": 7410,
+        "headers": {
+          "delivered-to": "Delivered-To: bellavitta.salao@gmail.com",
+          "received": "[redacted]",
+          "x-received": "[redacted]",
+          "arc-seal": "[redacted]",
+          "arc-message-signature": "[redacted]",
+          "arc-authentication-results": "[redacted]",
+          "return-path": "Return-Path: <luizateste@gmail.com>",
+          "received-spf": "Received-SPF: pass (google.com: domain of luizateste@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+          "authentication-results": "[redacted]",
+          "dkim-signature": "[redacted]",
+          "x-google-dkim-signature": "[redacted]",
+          "x-gm-message-state": "[redacted]",
+          "x-gm-gg": "[redacted]",
+          "mime-version": "MIME-Version: 1.0",
+          "from": "From: Luiza Wandermurem <luizateste@gmail.com>",
+          "date": "Date: Thu, 17 Dec 2026 20:00:56 -0300",
+          "x-gm-features": "[redacted]",
+          "message-id": "Message-ID: <CANZWRwDYd+6-bHc3BK1T0cA0YpE-T-_Wp8dDPRzCtOOTMYdKvQ@mail.gmail.com>",
+          "subject": "Subject: Bella Vitta",
+          "to": "To: bellavitta.salao@gmail.com",
+          "content-type": "Content-Type: multipart/alternative; boundary=\"000000000000e92a000662dc5dd3\""
+        },
+        "html": "<div dir=\"ltr\"><em>Quais serviços e preços vocês têm?</em></div>\n",
+        "text": "*Quais serviços e preços vocês têm?*\n",
+        "textAsHtml": "<p>*Quais servi&ccedil;os e pre&ccedil;os voc&ecirc;s t&ecirc;m?*</p>",
+        "subject": "Bella Vitta",
+        "date": "2026-12-17T23:00:56.000Z",
+        "to": {
+          "value": [
+            {
+              "address": "bellavitta.salao@gmail.com",
+              "name": ""
+            }
+          ],
+          "html": "<span class=\"mp_address_group\"><a href=\"mailto:bellavitta.salao@gmail.com\" class=\"mp_address_email\">bellavitta.salao@gmail.com</a></span>",
+          "text": "bellavitta.salao@gmail.com"
+        },
+        "from": {
+          "value": [
+            {
+              "address": "luizateste@gmail.com",
+              "name": "Luiza Wandermurem"
+            }
+          ],
+          "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Luiza Wandermurem</span> &lt;<a href=\"mailto:luizateste@gmail.com\" class=\"mp_address_email\">luizateste@gmail.com</a>&gt;</span>",
+          "text": "\"Luiza Wandermurem\" <luizateste@gmail.com>"
+        },
+        "messageId": "<CANZWRwDYd+6-bHc3BK1T0cA0YpE-T-_Wp8dDPRzCtOOTMYdKvQ@mail.gmail.com>"
+      },
+      "output": {
+        "message_id": "1a2863cea14d1d94",
+        "thread_id": "1a2863cea14d1d94",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_remetente": "Luiza Wandermurem",
+        "assunto": "Bella Vitta",
+        "corpo": "*Quais serviços e preços vocês têm?*"
+      }
+    }
+  ],
+  "ultimaRespostaInterface": null
+}

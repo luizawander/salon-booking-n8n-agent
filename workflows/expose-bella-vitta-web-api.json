@@ -1,0 +1,1483 @@
+{
+  "name": "Expose Bella Vitta web API",
+  "description": "Webhook REST API for the Bella Vitta web interface. Routes list_services, create_appointment, list_appointments, cancel_appointment, get_finance and get_logs to the reusable sub-workflows, records evidence in action_logs, and returns clean JSON.",
+  "nodes": [
+    {
+      "id": "be6e3e9c-f173-4471-8232-35c11aeefe98",
+      "name": "Bella Vitta API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        1104
+      ],
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "bella-vitta-api",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://127.0.0.1:8080,http://localhost:8080"
+        }
+      },
+      "webhookId": "e08e2955-2367-4625-822f-b3f89455f8fe"
+    },
+    {
+      "id": "12ceecf6-6eb5-4551-84c6-a937d733432b",
+      "name": "Route API Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        1024
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "list_services",
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "act-services",
+                    "leftValue": "={{ String($('Bella Vitta API Webhook').item.json.body?.action || '') }}",
+                    "rightValue": "list_services",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "create_appointment",
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "act-create",
+                    "leftValue": "={{ String($('Bella Vitta API Webhook').item.json.body?.action || '') }}",
+                    "rightValue": "create_appointment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "list_appointments",
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "act-list",
+                    "leftValue": "={{ String($('Bella Vitta API Webhook').item.json.body?.action || '') }}",
+                    "rightValue": "list_appointments",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "cancel_appointment",
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "act-cancel",
+                    "leftValue": "={{ String($('Bella Vitta API Webhook').item.json.body?.action || '') }}",
+                    "rightValue": "cancel_appointment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "get_finance",
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "act-finance",
+                    "leftValue": "={{ String($('Bella Vitta API Webhook').item.json.body?.action || '') }}",
+                    "rightValue": "get_finance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "get_logs",
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "act-logs",
+                    "leftValue": "={{ String($('Bella Vitta API Webhook').item.json.body?.action || '') }}",
+                    "rightValue": "get_logs",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "invalid_action"
+        }
+      }
+    },
+    {
+      "id": "0e05f24e-0e44-4831-be32-74e6d61f666b",
+      "name": "Call List Salon Services",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        48
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "wOCGt9cgpFHRTT0H",
+          "cachedResultName": "List salon services"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "d1693509-61b7-4713-a14d-684adddcaf62",
+      "name": "Log Services Action",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH",
+          "cachedResultName": "action_logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "catalogo_servicos",
+            "source": "web",
+            "status": "sucesso",
+            "idAgendamento": "",
+            "emailCliente": "",
+            "input_object": "={{ JSON.stringify({ action: \"list_services\" }) }}",
+            "output_object": "={{ JSON.stringify($('Call List Salon Services').first().json) }}"
+          },
+          "schema": [
+            {
+              "id": "category",
+              "displayName": "category",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "idAgendamento",
+              "displayName": "idAgendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailCliente",
+              "displayName": "emailCliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_object",
+              "displayName": "input_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_object",
+              "displayName": "output_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "0532deee-7cc5-4dc4-b889-cdfab5d86671",
+      "name": "Respond Action JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        624
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.parse($json.output_object) }}",
+        "options": {
+          "responseCode": "={{ JSON.parse($json.output_object).success === false ? 400 : 200 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "89446c3e-eee0-43e7-b2e7-d899ce25dc55",
+      "name": "Call Create Appointment",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        432
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "qX83da3Gef3aUSiq",
+          "cachedResultName": "Create salon appointment"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nome_cliente": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.nome_cliente || '') }}",
+            "email_cliente": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.email_cliente || '') }}",
+            "nome_servico": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.nome_servico || '') }}",
+            "data_agendamento": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.data_agendamento || '') }}",
+            "hora_agendamento": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.hora_agendamento || '') }}",
+            "source": "web"
+          },
+          "schema": [
+            {
+              "id": "nome_cliente",
+              "displayName": "nome_cliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_cliente",
+              "displayName": "email_cliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nome_servico",
+              "displayName": "nome_servico",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data_agendamento",
+              "displayName": "data_agendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hora_agendamento",
+              "displayName": "hora_agendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "e358b4d4-94d2-480e-ab14-86742eb042cb",
+      "name": "Log Create Action",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        336
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH",
+          "cachedResultName": "action_logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "criacao_agendamento",
+            "source": "web",
+            "status": "={{ $('Call Create Appointment').first().json.success ? 'confirmado' : 'recusado' }}",
+            "idAgendamento": "={{ String($('Call Create Appointment').first().json.id_agendamento || '') }}",
+            "emailCliente": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.email_cliente || '').trim().toLowerCase() }}",
+            "input_object": "={{ JSON.stringify($('Bella Vitta API Webhook').first().json.body?.payload || {}) }}",
+            "output_object": "={{ JSON.stringify($('Call Create Appointment').first().json) }}"
+          },
+          "schema": [
+            {
+              "id": "category",
+              "displayName": "category",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "idAgendamento",
+              "displayName": "idAgendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailCliente",
+              "displayName": "emailCliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_object",
+              "displayName": "input_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_object",
+              "displayName": "output_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "d50b5a36-2e65-40fd-9cbd-effd5e29392a",
+      "name": "Call List Appointments",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        768
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "VYealHsexfQj0ysv",
+          "cachedResultName": "List client appointments"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email_cliente": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.email_cliente || '') }}",
+            "include_past": "={{ Boolean($('Bella Vitta API Webhook').first().json.body?.payload?.include_past) }}"
+          },
+          "schema": [
+            {
+              "id": "email_cliente",
+              "displayName": "email_cliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "include_past",
+              "displayName": "include_past",
+              "type": "boolean",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "613445b9-8e9a-4ec5-b5df-1284f992545c",
+      "name": "Log Lookup Action",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        672
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH",
+          "cachedResultName": "action_logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "consulta_agendamentos",
+            "source": "web",
+            "status": "={{ $('Call List Appointments').first().json.success ? 'sucesso' : 'erro' }}",
+            "idAgendamento": "",
+            "emailCliente": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.email_cliente || '').trim().toLowerCase() }}",
+            "input_object": "={{ JSON.stringify($('Bella Vitta API Webhook').first().json.body?.payload || {}) }}",
+            "output_object": "={{ JSON.stringify($('Call List Appointments').first().json) }}"
+          },
+          "schema": [
+            {
+              "id": "category",
+              "displayName": "category",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "idAgendamento",
+              "displayName": "idAgendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailCliente",
+              "displayName": "emailCliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_object",
+              "displayName": "input_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_object",
+              "displayName": "output_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "dc209c44-b85e-40f8-8b0f-de044fa82f1f",
+      "name": "Call Cancel Appointment",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        1104
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "I1c0xyN4YvdpYyTb",
+          "cachedResultName": "Cancel salon appointment"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email_cliente": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.email_cliente || '') }}",
+            "id_agendamento": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.id_agendamento || '') }}",
+            "data_agendamento": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.data_agendamento || '') }}",
+            "hora_agendamento": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.hora_agendamento || '') }}"
+          },
+          "schema": [
+            {
+              "id": "email_cliente",
+              "displayName": "email_cliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "id_agendamento",
+              "displayName": "id_agendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data_agendamento",
+              "displayName": "data_agendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hora_agendamento",
+              "displayName": "hora_agendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "4a558ca9-a480-4a6d-92a2-693cca9cd2ba",
+      "name": "Log Cancel Action",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1008
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH",
+          "cachedResultName": "action_logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "exclusao_agendamento",
+            "source": "web",
+            "status": "={{ $('Call Cancel Appointment').first().json.success ? 'cancelado' : 'nao_encontrado' }}",
+            "idAgendamento": "={{ String($('Call Cancel Appointment').first().json.id_agendamento || $('Bella Vitta API Webhook').first().json.body?.payload?.id_agendamento || '') }}",
+            "emailCliente": "={{ String($('Bella Vitta API Webhook').first().json.body?.payload?.email_cliente || '').trim().toLowerCase() }}",
+            "input_object": "={{ JSON.stringify($('Bella Vitta API Webhook').first().json.body?.payload || {}) }}",
+            "output_object": "={{ JSON.stringify($('Call Cancel Appointment').first().json) }}"
+          },
+          "schema": [
+            {
+              "id": "category",
+              "displayName": "category",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "idAgendamento",
+              "displayName": "idAgendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailCliente",
+              "displayName": "emailCliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_object",
+              "displayName": "input_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_object",
+              "displayName": "output_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "60378baa-bcde-4a40-858c-418f03bd3067",
+      "name": "Read Financial Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        1520
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "Bella Vitta - Controle Financeiro"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Página1"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "boU7sJt4grj4a6Oj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "f7e79ff5-af10-4322-bb79-1f573da175f2",
+      "name": "Read Appointment Logs",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        1440
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "7Hpjo9WXk0KUUwVh",
+          "cachedResultName": "appointments_logs"
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "id",
+        "orderByDirection": "DESC"
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "86fc02f3-3f8b-4e0a-a72f-de7900a0bdda",
+      "name": "Format Finance Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        1344
+      ],
+      "parameters": {
+        "mode": "raw",
+        "includeOtherFields": false,
+        "jsonOutput": "={{ (() => {\n  // Combine active financial entries from Google Sheets with full status history from appointments_logs\n  const sheetRows = $('Read Financial Sheet').all().map(i => i.json).filter(r => r && r.id_agendamento);\n  const logRows = $('Read Appointment Logs').all().map(i => i.json).filter(r => r && r.idAgendamento);\n\n  const entries = sheetRows.map(r => ({\n    id_agendamento: String(r.id_agendamento || ''),\n    data_agendamento: String(r.data_agendamento || ''),\n    hora_agendamento: String(r.hora_agendamento || ''),\n    nome_cliente: String(r.nome_cliente || ''),\n    email_cliente: String(r.email_cliente || ''),\n    nome_servico: String(r.nome_servico || ''),\n    valor_servico: Number(String(r.valor_servico || 0).replace(',', '.')) || 0,\n  }));\n\n  const totalRevenue = entries.reduce((sum, e) => sum + e.valor_servico, 0);\n  const cancelledCount = logRows.filter(l => l.status === 'cancelado').length;\n\n  return {\n    success: true,\n    currency: 'BRL',\n    totalActiveBookings: entries.length,\n    totalCancelledBookings: cancelledCount,\n    totalRevenue,\n    totalRevenueFormatted: 'R$ ' + totalRevenue.toFixed(2).replace('.', ','),\n    entries,\n    history: logRows.map(l => ({\n      id_agendamento: l.idAgendamento,\n      status: l.status,\n      data_agendamento: l.dataAgendamento,\n      hora_agendamento: l.horaAgendamento,\n      nome_cliente: l.nomeCliente,\n      email_cliente: l.emailCliente,\n      nome_servico: l.nomeServico,\n      valor_servico: Number(l.valorServico || 0),\n      source: l.source || 'email',\n      createdAt: l.createdAt,\n    })),\n  };\n})() }}"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "3cdcdb99-2f36-43be-8626-223649aee70c",
+      "name": "Log Finance Action",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1344
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH",
+          "cachedResultName": "action_logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "controle_financeiro",
+            "source": "web",
+            "status": "sucesso",
+            "idAgendamento": "",
+            "emailCliente": "",
+            "input_object": "={{ JSON.stringify({ action: \"get_finance\" }) }}",
+            "output_object": "={{ JSON.stringify($('Format Finance Report').first().json) }}"
+          },
+          "schema": [
+            {
+              "id": "category",
+              "displayName": "category",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "idAgendamento",
+              "displayName": "idAgendamento",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailCliente",
+              "displayName": "emailCliente",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_object",
+              "displayName": "input_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_object",
+              "displayName": "output_object",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "3525cd89-dc82-4e42-85a0-5a0f6efa7fd2",
+      "name": "Read Action Logs",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1808
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH",
+          "cachedResultName": "action_logs"
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "id",
+        "orderByDirection": "DESC"
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "0d4226f2-ebb6-4958-9762-0d6b7bf39bb2",
+      "name": "Format Evidence Logs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        1856
+      ],
+      "parameters": {
+        "mode": "raw",
+        "includeOtherFields": false,
+        "jsonOutput": "={{ (() => {\n  const safeParse = (v) => {\n    if (!v || typeof v !== 'string') return v !== undefined ? v : null;\n    try { return JSON.parse(v); } catch (err) { return v; }\n  };\n\n  const rows = $('Read Action Logs').all().map(i => i.json).filter(r => r && r.category);\n  const categories = [\n    'recebimento_email',\n    'envio_email',\n    'catalogo_servicos',\n    'criacao_agendamento',\n    'consulta_agendamentos',\n    'exclusao_agendamento',\n    'controle_financeiro',\n  ];\n\n  const byCategory = {};\n  categories.forEach(cat => { byCategory[cat] = []; });\n\n  rows.forEach(r => {\n    const entry = {\n      id: r.id,\n      createdAt: r.createdAt,\n      category: r.category,\n      source: r.source,\n      status: r.status,\n      id_agendamento: r.idAgendamento || null,\n      email_cliente: r.emailCliente || null,\n      input: safeParse(r.input_object),\n      output: safeParse(r.output_object),\n    };\n    if (!byCategory[r.category]) byCategory[r.category] = [];\n    byCategory[r.category].push(entry);\n  });\n\n  return {\n    success: true,\n    generatedAt: DateTime.now().setZone('America/Sao_Paulo').toISO(),\n    totalLogs: rows.length,\n    summary: Object.fromEntries(categories.map(c => [c, byCategory[c].length])),\n    byCategory,\n  };\n})() }}"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "e584527a-cdcd-4883-af0b-0f3b37c6ca46",
+      "name": "Respond Logs JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        1856
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $('Format Evidence Logs').first().json }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "616937de-dd62-46c0-9d05-76d31c2c6f1a",
+      "name": "Respond 400 Invalid Action",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        1952
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": {
+          "success": false,
+          "error": "invalid_action",
+          "message": "Ação não suportada. Use: list_services, create_appointment, list_appointments, cancel_appointment, get_finance ou get_logs."
+        },
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "3a1b638a-7a11-4088-b5b8-9bb7c9fa2704",
+      "name": "Respond 500 Internal Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        944
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": {
+          "success": false,
+          "error": "internal_error",
+          "message": "Erro interno ao processar a solicitação no servidor n8n."
+        },
+        "options": {
+          "responseCode": 500,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Bella Vitta API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route API Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route API Action": {
+      "main": [
+        [
+          {
+            "node": "Call List Salon Services",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Create Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call List Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Cancel Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Financial Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Action Logs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Invalid Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call List Salon Services": {
+      "main": [
+        [
+          {
+            "node": "Log Services Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Services Action": {
+      "main": [
+        [
+          {
+            "node": "Respond Action JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Create Appointment": {
+      "main": [
+        [
+          {
+            "node": "Log Create Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Create Action": {
+      "main": [
+        [
+          {
+            "node": "Respond Action JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call List Appointments": {
+      "main": [
+        [
+          {
+            "node": "Log Lookup Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Lookup Action": {
+      "main": [
+        [
+          {
+            "node": "Respond Action JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Cancel Appointment": {
+      "main": [
+        [
+          {
+            "node": "Log Cancel Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Cancel Action": {
+      "main": [
+        [
+          {
+            "node": "Respond Action JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Financial Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read Appointment Logs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Appointment Logs": {
+      "main": [
+        [
+          {
+            "node": "Format Finance Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Finance Report": {
+      "main": [
+        [
+          {
+            "node": "Log Finance Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Finance Action": {
+      "main": [
+        [
+          {
+            "node": "Respond Action JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Action Logs": {
+      "main": [
+        [
+          {
+            "node": "Format Evidence Logs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 500 Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Evidence Logs": {
+      "main": [
+        [
+          {
+            "node": "Respond Logs JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "bella-vitta"
+    },
+    {
+      "name": "api"
+    },
+    {
+      "name": "webhook"
+    }
+  ]
+}

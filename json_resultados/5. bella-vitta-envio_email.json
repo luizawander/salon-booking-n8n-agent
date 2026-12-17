@@ -1,0 +1,31 @@
+{
+  "projeto": "Bella Vitta — Salon Booking n8n Agent",
+  "categoria": "envio_email",
+  "exportadoEm": "2026-12-17T23:30:13.096Z",
+  "totalRegistros": 1,
+  "registros": [
+    {
+      "id": 2,
+      "createdAt": "2026-12-17T23:01:41.749Z",
+      "category": "envio_email",
+      "source": "email",
+      "status": "enviado",
+      "id_agendamento": null,
+      "email_cliente": "luizateste@gmail.com",
+      "input": {
+        "to": "luizateste@gmail.com",
+        "subject": "Bella Vitta",
+        "in_reply_to_message_id": "1a2863cea14d1d94",
+        "body": "Olá, Luiza!\n\nÉ um prazer atender você. No Salão Bella Vitta, oferecemos os seguintes serviços:\n\n- Corte de Cabelo Feminino: R$ 85,00\n- Escova Progressiva: R$ 220,00\n- Coloração: R$ 150,00\n- Manicure: R$ 40,00\n- Pedicure: R$ 40,00\n- Design de Sobrancelha: R$ 40,00\n\nNosso horário de funcionamento é:\n- Segunda a Sexta: das 08:00 às 20:00\n- Sábado: das 08:00 às 14:00\n\nCaso deseje realizar um agendamento, basta nos informar o serviço escolhido, a data e o horário de sua preferência, além do seu nome completo.\n\nEstamos à disposição!\n\nAtenciosamente,\nEquipe Salão Bella Vitta"
+      },
+      "output": {
+        "id": "1a2863d6b48d55a5",
+        "threadId": "1a2863cea14d1d94",
+        "labelIds": [
+          "SENT"
+        ]
+      }
+    }
+  ],
+  "ultimaRespostaInterface": null
+}

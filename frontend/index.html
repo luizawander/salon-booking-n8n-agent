@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src http://localhost:5678 http://127.0.0.1:5678; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <title>Bella Vitta — Painel de Agendamentos &amp; Evidências n8n</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">BV</div>
+        <div>
+          <h1>Salão Bella Vitta</h1>
+          <p class="subtitle">Backend n8n + Gemini AI &bull; Trabalho de Conclusão Low-code &amp; No-code</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="api-status" class="status-pill status-idle">Conectando...</span>
+        <button id="btn-refresh-logs" type="button" class="btn btn-secondary">Atualizar Evidências</button>
+        <button id="btn-download-all" type="button" class="btn btn-primary">Baixar Tudo (.json)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Painel de Evidências (7 categorias da avaliação) -->
+    <section class="card evidence-panel" aria-labelledby="evidence-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="evidence-heading">Evidências JSON por Critério de Avaliação (100%)</h2>
+          <p class="muted">Cada ação executada por e-mail ou por esta interface fica registrada em <code>action_logs</code> para exportação individual ou consolidada.</p>
+        </div>
+        <div class="evidence-counter">
+          <span id="evidence-coverage">0 / 7 categorias</span>
+        </div>
+      </div>
+      <div id="rubric-grid" class="rubric-grid"></div>
+    </section>
+
+    <!-- Navegação das Funcionalidades -->
+    <nav class="tabs" role="tablist" aria-label="Funcionalidades do sistema">
+      <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="services">1. Catálogo (15%)</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="booking">2. Agendar (20%)</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="lookup">3. Consultar (15%)</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="cancel">4. Cancelar (15%)</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="finance">5. Financeiro (15%)</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="emails">6. E-mails (20%)</button>
+    </nav>
+
+    <!-- TAB 1: Catálogo de Serviços -->
+    <section id="tab-services" class="card tab-panel active">
+      <div class="section-header">
+        <div>
+          <h2>Catálogo de Serviços</h2>
+          <p class="muted">Seg–Sex: 08:00 às 20:00 &bull; Sábado: 08:00 às 14:00 &bull; Domingo: Fechado &bull; Duração padrão: 30 min</p>
+        </div>
+        <div class="btn-group">
+          <button id="btn-load-services" type="button" class="btn btn-secondary">Consultar Catálogo</button>
+          <button id="btn-dl-services" type="button" class="btn btn-outline">Baixar JSON</button>
+        </div>
+      </div>
+      <div id="services-grid" class="services-grid"></div>
+      <details class="json-drawer">
+        <summary>Ver saída JSON da última consulta</summary>
+        <pre id="json-services" class="json-viewer">{}</pre>
+      </details>
+    </section>
+
+    <!-- TAB 2: Novo Agendamento -->
+    <section id="tab-booking" class="card tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Novo Agendamento</h2>
+          <p class="muted">Valida regras do salão, verifica disponibilidade no Google Calendar, cria evento de 30 min e registra no Google Sheets + <code>appointments_logs</code>.</p>
+        </div>
+        <button id="btn-dl-booking" type="button" class="btn btn-outline">Baixar JSON</button>
+      </div>
+      <form id="form-booking" class="form-grid" novalidate>
+        <label class="field">
+          <span>Nome completo</span>
+          <input id="book-name" name="nome_cliente" type="text" required maxlength="120" placeholder="Ex.: Maria Clara Silva">
+        </label>
+        <label class="field">
+          <span>E-mail da cliente</span>
+          <input id="book-email" name="email_cliente" type="email" required maxlength="160" placeholder="Ex.: cliente@gmail.com">
+        </label>
+        <label class="field">
+          <span>Serviço</span>
+          <select id="book-service" name="nome_servico" required>
+            <option value="">Carregando serviços...</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Data (DD/MM/AAAA)</span>
+          <input id="book-date" name="data_agendamento" type="date" required>
+        </label>
+        <label class="field">
+          <span>Horário (HH:MM)</span>
+          <input id="book-time" name="hora_agendamento" type="time" required min="08:00" max="19:30" step="1800">
+        </label>
+        <div class="field field-submit">
+          <button id="btn-submit-booking" type="submit" class="btn btn-primary">Confirmar Agendamento</button>
+        </div>
+      </form>
+      <div id="booking-result" class="result-box hidden"></div>
+      <details class="json-drawer">
+        <summary>Ver saída JSON do último agendamento</summary>
+        <pre id="json-booking" class="json-viewer">{}</pre>
+      </details>
+    </section>
+
+    <!-- TAB 3: Consultar Agendamentos -->
+    <section id="tab-lookup" class="card tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Consultar Agendamentos</h2>
+          <p class="muted">Busca os agendamentos no Google Calendar utilizando o e-mail da cliente.</p>
+        </div>
+        <button id="btn-dl-lookup" type="button" class="btn btn-outline">Baixar JSON</button>
+      </div>
+      <form id="form-lookup" class="form-inline" novalidate>
+        <label class="field grow">
+          <span>E-mail da cliente</span>
+          <input id="lookup-email" name="email_cliente" type="email" required maxlength="160" placeholder="Ex.: cliente@gmail.com">
+        </label>
+        <label class="checkbox-field">
+          <input id="lookup-past" name="include_past" type="checkbox">
+          <span>Incluir passados</span>
+        </label>
+        <button id="btn-submit-lookup" type="submit" class="btn btn-primary">Buscar</button>
+      </form>
+      <div id="lookup-results" class="list-stack"></div>
+      <details class="json-drawer">
+        <summary>Ver saída JSON da última consulta</summary>
+        <pre id="json-lookup" class="json-viewer">{}</pre>
+      </details>
+    </section>
+
+    <!-- TAB 4: Cancelar Agendamento -->
+    <section id="tab-cancel" class="card tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Cancelar Agendamento</h2>
+          <p class="muted">Remove o evento do Google Calendar, apaga a linha no Google Sheets usando <code>id_agendamento</code> e atualiza o status para <code>cancelado</code>.</p>
+        </div>
+        <button id="btn-dl-cancel" type="button" class="btn btn-outline">Baixar JSON</button>
+      </div>
+      <form id="form-cancel" class="form-grid" novalidate>
+        <label class="field">
+          <span>E-mail da cliente</span>
+          <input id="cancel-email" name="email_cliente" type="email" required maxlength="160" placeholder="Ex.: cliente@gmail.com">
+        </label>
+        <label class="field">
+          <span>ID do agendamento (recomendado)</span>
+          <input id="cancel-id" name="id_agendamento" type="text" maxlength="64" placeholder="Ex.: BV-20261218-1000-1234">
+        </label>
+        <label class="field">
+          <span>Ou Data (se não souber o ID)</span>
+          <input id="cancel-date" name="data_agendamento" type="date">
+        </label>
+        <label class="field">
+          <span>Ou Horário (se não souber o ID)</span>
+          <input id="cancel-time" name="hora_agendamento" type="time">
+        </label>
+        <div class="field field-submit">
+          <button id="btn-submit-cancel" type="submit" class="btn btn-danger">Cancelar Agendamento</button>
+        </div>
+      </form>
+      <div id="cancel-result" class="result-box hidden"></div>
+      <details class="json-drawer">
+        <summary>Ver saída JSON do último cancelamento</summary>
+        <pre id="json-cancel" class="json-viewer">{}</pre>
+      </details>
+    </section>
+
+    <!-- TAB 5: Controle Financeiro -->
+    <section id="tab-finance" class="card tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Controle Financeiro (Google Sheets + Histórico)</h2>
+          <p class="muted">Lê a planilha oficial do Google Drive e o histórico de status em <code>appointments_logs</code>.</p>
+        </div>
+        <div class="btn-group">
+          <button id="btn-load-finance" type="button" class="btn btn-secondary">Atualizar Financeiro</button>
+          <button id="btn-dl-finance" type="button" class="btn btn-outline">Baixar JSON</button>
+        </div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <span class="kpi-label">Agendamentos Ativos (Planilha)</span>
+          <strong id="kpi-active" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Cancelados (Histórico)</span>
+          <strong id="kpi-cancelled" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Faturamento Previsto</span>
+          <strong id="kpi-revenue" class="kpi-value">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">Planilha Oficial (Google Sheets — Ativos)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Data</th>
+              <th>Hora</th>
+              <th>Cliente</th>
+              <th>E-mail</th>
+              <th>Serviço</th>
+              <th>Valor</th>
+            </tr>
+          </thead>
+          <tbody id="finance-tbody"></tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-heading">Histórico Completo (<code>appointments_logs</code>)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Status</th>
+              <th>Canal</th>
+              <th>Data / Hora</th>
+              <th>Serviço</th>
+              <th>Valor</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+
+      <details class="json-drawer">
+        <summary>Ver saída JSON do controle financeiro</summary>
+        <pre id="json-finance" class="json-viewer">{}</pre>
+      </details>
+    </section>
+
+    <!-- TAB 6: E-mails Recebidos e Enviados -->
+    <section id="tab-emails" class="card tab-panel">
+      <div class="section-header">
+        <div>
+          <h2>Evidências de E-mail (Recebimento 10% + Envio 10%)</h2>
+          <p class="muted">Registros reais capturados pelo workflow <code>Handle Bella Vitta email requests</code> quando uma cliente envia um e-mail com "Bella Vitta" no assunto.</p>
+        </div>
+        <div class="btn-group">
+          <button id="btn-dl-email-in" type="button" class="btn btn-outline">Baixar JSON Recebimento</button>
+          <button id="btn-dl-email-out" type="button" class="btn btn-outline">Baixar JSON Envio</button>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h3 class="sub-heading">E-mails Recebidos (<code>recebimento_email</code>)</h3>
+          <div id="email-in-list" class="list-stack"></div>
+        </div>
+        <div>
+          <h3 class="sub-heading">Respostas Enviadas (<code>envio_email</code>)</h3>
+          <div id="email-out-list" class="list-stack"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{
+  "projeto": "Bella Vitta — Salon Booking n8n Agent",
+  "categoria": "consulta_agendamentos",
+  "exportadoEm": "2026-12-17T23:26:11.945Z",
+  "totalRegistros": 1,
+  "registros": [
+    {
+      "id": 7,
+      "createdAt": "2026-12-17T23:26:09.888Z",
+      "category": "consulta_agendamentos",
+      "source": "web",
+      "status": "sucesso",
+      "id_agendamento": null,
+      "email_cliente": "luizateste@gmail.com",
+      "input": {
+        "email_cliente": "luizateste@gmail.com",
+        "include_past": false
+      },
+      "output": {
+        "success": true,
+        "email_cliente": "luizateste@gmail.com",
+        "total": 1,
+        "appointments": [
+          {
+            "id_agendamento": "BV-20261221-1200-6877",
+            "calendar_event_id": "btpjdb3kbe094oo7f43pe4ca40",
+            "status": "confirmado",
+            "data_agendamento": "21/12/2026",
+            "hora_agendamento": "12:00",
+            "start_iso": "2026-12-21T12:00:00-03:00",
+            "end_iso": "2026-12-21T12:30:00-03:00",
+            "nome_cliente": "Luiza de Sales",
+            "email_cliente": "luizateste@gmail.com",
+            "nome_servico": "Coloração",
+            "valor_formatado": "R$ 150,00",
+            "summary": "Coloração - Luiza de Sales",
+            "calendar_link": "https://www.google.com/calendar/event?eid=YnRwamRiM2tiZTA5NG9vN2Y0M3BlNGNhNDAgbHVpemFzYWxlc2dpdGh1YkBt&ctz=America/Sao_Paulo"
+          }
+        ],
+        "message": "Foram encontrado(s) 1 agendamento(s) para luizateste@gmail.com."
+      }
+    }
+  ],
+  "ultimaRespostaInterface": {
+    "success": true,
+    "email_cliente": "luizateste@gmail.com",
+    "total": 1,
+    "appointments": [
+      {
+        "id_agendamento": "BV-20261221-1200-6877",
+        "calendar_event_id": "btpjdb3kbe094oo7f43pe4ca40",
+        "status": "confirmado",
+        "data_agendamento": "21/12/2026",
+        "hora_agendamento": "12:00",
+        "start_iso": "2026-12-21T12:00:00-03:00",
+        "end_iso": "2026-12-21T12:30:00-03:00",
+        "nome_cliente": "Luiza de Sales",
+        "email_cliente": "luizateste@gmail.com",
+        "nome_servico": "Coloração",
+        "valor_formatado": "R$ 150,00",
+        "summary": "Coloração - Luiza de Sales",
+        "calendar_link": "https://www.google.com/calendar/event?eid=YnRwamRiM2tiZTA5NG9vN2Y0M3BlNGNhNDAgbHVpemFzYWxlc2dpdGh1YkBt&ctz=America/Sao_Paulo"
+      }
+    ],
+    "message": "Foram encontrado(s) 1 agendamento(s) para luizateste@gmail.com."
+  }
+}
