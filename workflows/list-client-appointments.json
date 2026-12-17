@@ -1,0 +1,158 @@
+{
+  "name": "List client appointments",
+  "description": "Queries Google Calendar for Bella Vitta appointments belonging to a client email and returns structured details including id_agendamento, service, date, time, and derived status. Inputs: email_cliente, include_past.",
+  "nodes": [
+    {
+      "id": "9c900035-448f-4524-ae5f-1c45f8e00b36",
+      "name": "When Called by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [0, 96],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            { "name": "email_cliente", "type": "string" },
+            { "name": "include_past", "type": "boolean" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6faae4c-ae8b-4457-93b4-7a0d62f6d21d",
+      "name": "Is Email Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [224, 96],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "email-has-at",
+              "leftValue": "={{ String($('When Called by Another Workflow').first().json.email_cliente || '').trim() }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e567e8b4-f8fa-4f53-8bdc-f8f21cc9c17b",
+      "name": "Search Calendar Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [448, 0],
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "primary"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $('When Called by Another Workflow').first().json.include_past === true ? DateTime.now().setZone('America/Sao_Paulo').minus({ months: 6 }).toISO() : DateTime.now().setZone('America/Sao_Paulo').startOf('day').toISO() }}",
+        "timeMax": "={{ DateTime.now().setZone('America/Sao_Paulo').plus({ months: 6 }).toISO() }}",
+        "options": {
+          "query": "={{ String($('When Called by Another Workflow').first().json.email_cliente || '').trim().toLowerCase() }}",
+          "orderBy": "startTime",
+          "recurringEventHandling": "expand",
+          "showDeleted": false,
+          "timeZone": {
+            "__rl": true,
+            "mode": "id",
+            "value": "America/Sao_Paulo",
+            "cachedResultName": "America/Sao_Paulo"
+          }
+        }
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fESwrYQ3alqzmP1H",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "id": "bae392b4-59bb-462b-a562-c7ddf1692789",
+      "name": "Return Client Appointments",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [672, 0],
+      "parameters": {
+        "mode": "raw",
+        "includeOtherFields": false,
+        "jsonOutput": "={{ (() => {\n  // Filter Calendar events matching client email and parse structured booking fields\n  const zone = 'America/Sao_Paulo';\n  const now = DateTime.now().setZone(zone);\n  const clientEmail = String($('When Called by Another Workflow').first().json.email_cliente || '').trim().toLowerCase();\n  const rawItems = $('Search Calendar Events').all().map(i => i.json).filter(e => e && e.id && e.status !== 'cancelled');\n\n  const extractField = (desc, label) => {\n    const m = String(desc || '').match(new RegExp(label + ':\\\\s*(.+)', 'i'));\n    return m ? m[1].trim() : '';\n  };\n\n  const matched = rawItems.filter(ev => {\n    const attendees = Array.isArray(ev.attendees) ? ev.attendees.map(a => String(a.email || '').toLowerCase()) : [];\n    const desc = String(ev.description || '').toLowerCase();\n    return attendees.includes(clientEmail) || desc.includes(clientEmail);\n  });\n\n  const appointments = matched.map(ev => {\n    const startIso = ev.start?.dateTime || ev.start?.date || '';\n    const endIso = ev.end?.dateTime || ev.end?.date || '';\n    const startDt = startIso ? DateTime.fromISO(startIso, { zone }) : null;\n    const desc = ev.description || '';\n    const idAgendamento = extractField(desc, 'id_agendamento');\n    const nomeCliente = extractField(desc, 'Cliente');\n    const nomeServico = extractField(desc, 'Serviço') || String(ev.summary || '').split(' - ')[0].trim();\n    const valorFormatado = extractField(desc, 'Valor');\n    const isPast = startDt && startDt.isValid ? startDt < now : false;\n\n    return {\n      id_agendamento: idAgendamento || ev.id,\n      calendar_event_id: ev.id,\n      status: isPast ? 'concluido' : 'confirmado',\n      data_agendamento: startDt && startDt.isValid ? startDt.toFormat('dd/MM/yyyy') : '',\n      hora_agendamento: startDt && startDt.isValid ? startDt.toFormat('HH:mm') : '',\n      start_iso: startIso,\n      end_iso: endIso,\n      nome_cliente: nomeCliente,\n      email_cliente: clientEmail,\n      nome_servico: nomeServico,\n      valor_formatado: valorFormatado,\n      summary: ev.summary || '',\n      calendar_link: ev.htmlLink || '',\n    };\n  });\n\n  return {\n    success: true,\n    email_cliente: clientEmail,\n    total: appointments.length,\n    appointments,\n    message: appointments.length > 0\n      ? 'Foram encontrado(s) ' + appointments.length + ' agendamento(s) para ' + clientEmail + '.'\n      : 'Nenhum agendamento encontrado para o e-mail ' + clientEmail + '.',\n  };\n})() }}"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "031bace4-9329-4282-958f-25d7949838b8",
+      "name": "Return Invalid Email Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [448, 192],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            { "id": "success", "name": "success", "value": false, "type": "boolean" },
+            { "id": "code", "name": "code", "value": "INVALID_EMAIL", "type": "string" },
+            { "id": "message", "name": "message", "value": "E-mail do cliente inválido ou não informado.", "type": "string" },
+            { "id": "total", "name": "total", "value": 0, "type": "number" },
+            { "id": "appointments", "name": "appointments", "value": "={{ [] }}", "type": "array" }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Called by Another Workflow": {
+      "main": [
+        [
+          { "node": "Is Email Valid?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Is Email Valid?": {
+      "main": [
+        [
+          { "node": "Search Calendar Events", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Return Invalid Email Error", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Search Calendar Events": {
+      "main": [
+        [
+          { "node": "Return Client Appointments", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "subworkflow" },
+    { "name": "bella-vitta" },
+    { "name": "tool" }
+  ]
+}
