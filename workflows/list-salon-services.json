@@ -1,0 +1,166 @@
+{
+  "name": "List salon services",
+  "description": "Returns the active Bella Vitta salon services catalog (name, price, duration) and business hours from the salon_services Data Table. Reused by the email AI Agent and web API.",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "6b49c7fd-9b27-4c46-8761-3b53f0ca3de1",
+      "name": "When Called by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "options": {}
+      },
+      "id": "f914b439-f450-457c-a611-34ba7660162f",
+      "name": "Clear Caller Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [224, 0]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "VjA3kPjcIP5TqGJ2",
+          "cachedResultName": "salon_services"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "active",
+              "condition": "isTrue"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "id",
+        "orderByDirection": "ASC"
+      },
+      "id": "e69a58b4-3725-4ec6-b8f3-a801a040af48",
+      "name": "Fetch Active Salon Services",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [448, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "success",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "salon-name",
+              "name": "salonName",
+              "value": "Bella Vitta",
+              "type": "string"
+            },
+            {
+              "id": "currency",
+              "name": "currency",
+              "value": "BRL",
+              "type": "string"
+            },
+            {
+              "id": "business-hours",
+              "name": "businessHours",
+              "value": "={{ { weekdays: \"Segunda a Sexta, 08:00 às 20:00\", saturday: \"Sábado, 08:00 às 14:00\", sunday: \"Fechado\", appointmentDurationMinutes: 30 } }}",
+              "type": "object"
+            },
+            {
+              "id": "services",
+              "name": "services",
+              "value": "={{\n  // Map active rows from salon_services Data Table into a clean catalog contract\n  $('Fetch Active Salon Services').all().map(item => ({\n    serviceCode: item.json.serviceCode,\n    name: item.json.name,\n    price: Number(item.json.price),\n    priceFormatted: 'R$ ' + Number(item.json.price).toFixed(2).replace('.', ','),\n    durationMinutes: Number(item.json.durationMinutes),\n  }))\n}}",
+              "type": "array"
+            },
+            {
+              "id": "total-services",
+              "name": "totalServices",
+              "value": "={{ $('Fetch Active Salon Services').all().length }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "78300ec4-8cb3-497d-8172-f609fa919c53",
+      "name": "Return Salon Services",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [672, 0],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "### Zero-input sub-workflow\nPassthrough is used because this catalog lookup expects no input arguments.",
+        "height": 224,
+        "width": 160,
+        "color": 7
+      },
+      "id": "ffba8807-461d-4df0-a321-2bc3e6107d42",
+      "name": "Sticky Note 9bb30c05",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-128, -240]
+    }
+  ],
+  "connections": {
+    "When Called by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Clear Caller Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Caller Input": {
+      "main": [
+        [
+          {
+            "node": "Fetch Active Salon Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Active Salon Services": {
+      "main": [
+        [
+          {
+            "node": "Return Salon Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "subworkflow" },
+    { "name": "bella-vitta" },
+    { "name": "tool" }
+  ]
+}

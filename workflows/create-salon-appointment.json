@@ -1,0 +1,805 @@
+{
+  "name": "Create salon appointment",
+  "description": "Validates salon rules and calendar availability, creates a 30-min Google Calendar event, appends financial record to Google Sheets, and logs status in appointments_logs. Inputs: nome_cliente, email_cliente, nome_servico, data_agendamento, hora_agendamento",
+  "nodes": [
+    {
+      "id": "70f04a7d-b3fa-4847-b08a-21d5b3f3e75e",
+      "name": "When Called by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "nome_cliente",
+              "type": "string"
+            },
+            {
+              "name": "email_cliente",
+              "type": "string"
+            },
+            {
+              "name": "nome_servico",
+              "type": "string"
+            },
+            {
+              "name": "data_agendamento",
+              "type": "string"
+            },
+            {
+              "name": "hora_agendamento",
+              "type": "string"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4df775c4-f2c3-490d-930c-4fa7b9c601eb",
+      "name": "Fetch Active Salon Services",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "VjA3kPjcIP5TqGJ2",
+          "cachedResultName": "salon_services"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "active",
+              "condition": "isTrue"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "a4ddf700-4710-4fcb-a41b-aba26cb2a9b8",
+      "name": "Validate Booking Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        496,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "validation-result",
+              "name": "validation",
+              "type": "object",
+              "value": "={{ (() => {\n  // Validate client fields, service catalog match, business hours (Mon-Fri 08-20, Sat 08-14, Sun closed), and 30-min slot\n  const input = $('When Called by Another Workflow').first().json;\n  const services = $('Fetch Active Salon Services').all().map(i => i.json);\n  const zone = 'America/Sao_Paulo';\n\n  const normalize = (s) => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n\n  const nomeCliente = String(input.nome_cliente || '').trim();\n  const emailCliente = String(input.email_cliente || '').trim().toLowerCase();\n  const nomeServicoRaw = String(input.nome_servico || '').trim();\n  const dataRaw = String(input.data_agendamento || '').trim();\n  const horaRaw = String(input.hora_agendamento || '').trim();\n  const source = String(input.source || 'email').trim() || 'email';\n\n  if (!nomeCliente) {\n    return { isValid: false, errorMessage: 'Por favor, informe o seu nome completo para realizar o agendamento.' };\n  }\n  if (!emailCliente || !emailCliente.includes('@')) {\n    return { isValid: false, errorMessage: 'E-mail do cliente inválido ou não informado.' };\n  }\n\n  const matchedService = services.find(s =>\n    normalize(s.name) === normalize(nomeServicoRaw) ||\n    normalize(s.serviceCode) === normalize(nomeServicoRaw)\n  );\n  if (!matchedService) {\n    const validNames = services.map(s => s.name).join(', ');\n    return { isValid: false, errorMessage: 'Serviço não encontrado no catálogo do Bella Vitta. Serviços disponíveis: ' + validNames + '.' };\n  }\n\n  // Accept DD/MM/YYYY or YYYY-MM-DD\n  let parsedDate = DateTime.fromFormat(dataRaw, 'dd/MM/yyyy', { zone });\n  if (!parsedDate.isValid) {\n    parsedDate = DateTime.fromFormat(dataRaw, 'yyyy-MM-dd', { zone });\n  }\n  if (!parsedDate.isValid) {\n    return { isValid: false, errorMessage: 'Data inválida. Informe no formato DD/MM/AAAA (ex.: 20/12/2026).' };\n  }\n\n  const timeMatch = horaRaw.match(/^(\\d{1,2}):(\\d{2})$/);\n  if (!timeMatch) {\n    return { isValid: false, errorMessage: 'Horário inválido. Informe no formato HH:MM (ex.: 10:00 ou 14:30).' };\n  }\n\n  const hour = Number(timeMatch[1]);\n  const minute = Number(timeMatch[2]);\n  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {\n    return { isValid: false, errorMessage: 'Horário inválido. Informe uma hora entre 08:00 e 19:30.' };\n  }\n\n  const durationMinutes = Number(matchedService.durationMinutes || 30);\n  const startDt = parsedDate.set({ hour, minute, second: 0, millisecond: 0 });\n  const endDt = startDt.plus({ minutes: durationMinutes });\n\n  // Luxon weekday: 1=Mon ... 6=Sat, 7=Sun\n  if (startDt.weekday === 7) {\n    return { isValid: false, errorMessage: 'O salão Bella Vitta não funciona aos domingos. Atendemos de segunda a sexta (08:00 às 20:00) e aos sábados (08:00 às 14:00).' };\n  }\n\n  const startMinutes = hour * 60 + minute;\n  const endMinutes = startMinutes + durationMinutes;\n  const openMinutes = 8 * 60;\n  const closeMinutes = startDt.weekday === 6 ? 14 * 60 : 20 * 60;\n\n  if (startMinutes < openMinutes || endMinutes > closeMinutes) {\n    const ruleText = startDt.weekday === 6\n      ? 'Aos sábados atendemos das 08:00 às 14:00 (último agendamento às 13:30).'\n      : 'De segunda a sexta atendemos das 08:00 às 20:00 (último agendamento às 19:30).';\n    return { isValid: false, errorMessage: 'Horário fora do funcionamento do salão. ' + ruleText };\n  }\n\n  const now = DateTime.now().setZone(zone);\n  if (startDt < now) {\n    return { isValid: false, errorMessage: 'Não é possível agendar em uma data ou horário que já passou.' };\n  }\n\n  const rand = Math.floor(1000 + Math.random() * 9000);\n  const idAgendamento = 'BV-' + startDt.toFormat('yyyyMMdd-HHmm') + '-' + rand;\n  const valorServico = Number(matchedService.price);\n\n  return {\n    isValid: true,\n    errorMessage: '',\n    idAgendamento,\n    startIso: startDt.toISO(),\n    endIso: endDt.toISO(),\n    dataAgendamento: startDt.toFormat('dd/MM/yyyy'),\n    horaAgendamento: startDt.toFormat('HH:mm'),\n    nomeCliente,\n    emailCliente,\n    nomeServico: matchedService.name,\n    valorServico,\n    valorFormatado: 'R$ ' + valorServico.toFixed(2).replace('.', ','),\n    durationMinutes,\n    source,\n  };\n})() }}"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "24dceed3-4ffe-4f88-bccf-b8482e534b98",
+      "name": "Is Request Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        752,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check-valid",
+              "leftValue": "={{ $('Validate Booking Request').item.json.validation.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02cb20fb-d817-4ed5-9099-db7304e9c7fc",
+      "name": "Check Calendar Availability",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        976,
+        96
+      ],
+      "parameters": {
+        "resource": "calendar",
+        "operation": "availability",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "primary"
+        },
+        "timeMin": "={{ $('Validate Booking Request').item.json.validation.startIso }}",
+        "timeMax": "={{ $('Validate Booking Request').item.json.validation.endIso }}",
+        "options": {
+          "outputFormat": "availability",
+          "timezone": {
+            "__rl": true,
+            "mode": "id",
+            "value": "America/Sao_Paulo",
+            "cachedResultName": "America/Sao_Paulo"
+          }
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fESwrYQ3alqzmP1H",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "id": "3bbe588e-4fac-4759-b9e3-e2c0e0969e56",
+      "name": "Is Slot Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1200,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check-available",
+              "leftValue": "={{ $('Check Calendar Availability').item.json.available }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e7f78232-f524-4a10-a14c-43f0ae8c7052",
+      "name": "Create Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        1472,
+        128
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "create",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "primary"
+        },
+        "start": "={{ $('Validate Booking Request').item.json.validation.startIso }}",
+        "end": "={{ $('Validate Booking Request').item.json.validation.endIso }}",
+        "useDefaultReminders": true,
+        "additionalFields": {
+          "summary": "={{ $('Validate Booking Request').item.json.validation.nomeServico + ' - ' + $('Validate Booking Request').item.json.validation.nomeCliente }}",
+          "attendees": [
+            "={{ $('Validate Booking Request').item.json.validation.emailCliente }}"
+          ],
+          "description": "={{ 'id_agendamento: ' + $('Validate Booking Request').item.json.validation.idAgendamento + '\\nCliente: ' + $('Validate Booking Request').item.json.validation.nomeCliente + '\\nE-mail: ' + $('Validate Booking Request').item.json.validation.emailCliente + '\\nServiço: ' + $('Validate Booking Request').item.json.validation.nomeServico + '\\nValor: ' + $('Validate Booking Request').item.json.validation.valorFormatado }}",
+          "sendUpdates": "all",
+          "showMeAs": "opaque"
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "fESwrYQ3alqzmP1H",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "id": "0fc50b22-803e-4dac-b9f5-921474230221",
+      "name": "Record Financial Entry",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1696,
+        128
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "Bella Vitta - Controle Financeiro"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Página1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_agendamento": "={{ $('Validate Booking Request').item.json.validation.idAgendamento }}",
+            "data_agendamento": "={{ $('Validate Booking Request').item.json.validation.dataAgendamento }}",
+            "hora_agendamento": "={{ $('Validate Booking Request').item.json.validation.horaAgendamento }}",
+            "nome_cliente": "={{ $('Validate Booking Request').item.json.validation.nomeCliente }}",
+            "email_cliente": "={{ $('Validate Booking Request').item.json.validation.emailCliente }}",
+            "nome_servico": "={{ $('Validate Booking Request').item.json.validation.nomeServico }}",
+            "valor_servico": "={{ $('Validate Booking Request').item.json.validation.valorServico }}"
+          },
+          "schema": [
+            {
+              "id": "id_agendamento",
+              "displayName": "id_agendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data_agendamento",
+              "displayName": "data_agendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hora_agendamento",
+              "displayName": "hora_agendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nome_cliente",
+              "displayName": "nome_cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_cliente",
+              "displayName": "email_cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nome_servico",
+              "displayName": "nome_servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valor_servico",
+              "displayName": "valor_servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "boU7sJt4grj4a6Oj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "2b0fde4f-6890-4bae-a0ca-fa29c76c7ca6",
+      "name": "Log Appointment Status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        128
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "7Hpjo9WXk0KUUwVh",
+          "cachedResultName": "appointments_logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idAgendamento": "={{ $('Validate Booking Request').item.json.validation.idAgendamento }}",
+            "calendarEventId": "={{ $('Create Calendar Event').item.json.id }}",
+            "status": "confirmado",
+            "dataAgendamento": "={{ $('Validate Booking Request').item.json.validation.dataAgendamento }}",
+            "horaAgendamento": "={{ $('Validate Booking Request').item.json.validation.horaAgendamento }}",
+            "nomeCliente": "={{ $('Validate Booking Request').item.json.validation.nomeCliente }}",
+            "emailCliente": "={{ $('Validate Booking Request').item.json.validation.emailCliente }}",
+            "nomeServico": "={{ $('Validate Booking Request').item.json.validation.nomeServico }}",
+            "valorServico": "={{ $('Validate Booking Request').item.json.validation.valorServico }}",
+            "source": "={{ $('Validate Booking Request').item.json.validation.source }}"
+          },
+          "schema": [
+            {
+              "id": "idAgendamento",
+              "displayName": "idAgendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "calendarEventId",
+              "displayName": "calendarEventId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dataAgendamento",
+              "displayName": "dataAgendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "horaAgendamento",
+              "displayName": "horaAgendamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nomeCliente",
+              "displayName": "nomeCliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailCliente",
+              "displayName": "emailCliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nomeServico",
+              "displayName": "nomeServico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valorServico",
+              "displayName": "valorServico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4ed4cef1-327b-4f8f-ab18-949ca86d73dc",
+      "name": "Return Booking Confirmation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2144,
+        128
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "success",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "value": "confirmado",
+              "type": "string"
+            },
+            {
+              "id": "id-agendamento",
+              "name": "id_agendamento",
+              "value": "={{ $('Validate Booking Request').item.json.validation.idAgendamento }}",
+              "type": "string"
+            },
+            {
+              "id": "calendar-event-id",
+              "name": "calendar_event_id",
+              "value": "={{ $('Create Calendar Event').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "data-agendamento",
+              "name": "data_agendamento",
+              "value": "={{ $('Validate Booking Request').item.json.validation.dataAgendamento }}",
+              "type": "string"
+            },
+            {
+              "id": "hora-agendamento",
+              "name": "hora_agendamento",
+              "value": "={{ $('Validate Booking Request').item.json.validation.horaAgendamento }}",
+              "type": "string"
+            },
+            {
+              "id": "nome-cliente",
+              "name": "nome_cliente",
+              "value": "={{ $('Validate Booking Request').item.json.validation.nomeCliente }}",
+              "type": "string"
+            },
+            {
+              "id": "email-cliente",
+              "name": "email_cliente",
+              "value": "={{ $('Validate Booking Request').item.json.validation.emailCliente }}",
+              "type": "string"
+            },
+            {
+              "id": "nome-servico",
+              "name": "nome_servico",
+              "value": "={{ $('Validate Booking Request').item.json.validation.nomeServico }}",
+              "type": "string"
+            },
+            {
+              "id": "valor-servico",
+              "name": "valor_servico",
+              "value": "={{ $('Validate Booking Request').item.json.validation.valorServico }}",
+              "type": "number"
+            },
+            {
+              "id": "valor-formatado",
+              "name": "valor_formatado",
+              "value": "={{ $('Validate Booking Request').item.json.validation.valorFormatado }}",
+              "type": "string"
+            },
+            {
+              "id": "calendar-link",
+              "name": "calendar_link",
+              "value": "={{ $('Create Calendar Event').item.json.htmlLink || '' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8342821c-b88a-499f-b5c1-8731271ec6ef",
+      "name": "Return Slot Unavailable",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1584,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "success",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "code",
+              "name": "code",
+              "value": "SLOT_UNAVAILABLE",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "={{ 'O horário ' + $('Validate Booking Request').item.json.validation.horaAgendamento + ' do dia ' + $('Validate Booking Request').item.json.validation.dataAgendamento + ' já está ocupado na agenda do Bella Vitta. Por favor, escolha outro horário.' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8cbae102-771d-4e58-895e-9cf7a4e341b1",
+      "name": "Return Validation Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        976,
+        288
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "success",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "code",
+              "name": "code",
+              "value": "VALIDATION_ERROR",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "={{ $('Validate Booking Request').item.json.validation.errorMessage }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Called by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Fetch Active Salon Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Active Salon Services": {
+      "main": [
+        [
+          {
+            "node": "Validate Booking Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Booking Request": {
+      "main": [
+        [
+          {
+            "node": "Is Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Check Calendar Availability",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Calendar Availability": {
+      "main": [
+        [
+          {
+            "node": "Is Slot Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Slot Available?": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Slot Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Record Financial Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Financial Entry": {
+      "main": [
+        [
+          {
+            "node": "Log Appointment Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Appointment Status": {
+      "main": [
+        [
+          {
+            "node": "Return Booking Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [
+    {
+      "id": "06fcd63f-22fa-4409-bf7b-953f4d26322b",
+      "name": "Validate booking input",
+      "nodeNames": [
+        "Fetch Active Salon Services",
+        "Validate Booking Request"
+      ],
+      "description": "Loads active services and checks salon rules (Mon-Fri 08-20, Sat 08-14, Sun closed, 30-min slot)"
+    },
+    {
+      "id": "2ecef449-d63f-4a31-b7da-e0a0ff0788fe",
+      "name": "Persist booking",
+      "nodeNames": [
+        "Create Calendar Event",
+        "Record Financial Entry",
+        "Log Appointment Status",
+        "Return Booking Confirmation"
+      ],
+      "description": "Creates the 30-min Calendar event, appends financial row in Sheets, and logs status in Data Table"
+    },
+    {
+      "id": "8c2aa1fb-00ea-40ca-8212-7d5d219319c7",
+      "name": "Check availability",
+      "nodeNames": [
+        "Check Calendar Availability",
+        "Is Slot Available?"
+      ],
+      "description": "Checks 30-min Google Calendar availability and branches on whether the requested slot is free"
+    }
+  ],
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "subworkflow"
+    },
+    {
+      "name": "bella-vitta"
+    },
+    {
+      "name": "tool"
+    }
+  ]
+}
