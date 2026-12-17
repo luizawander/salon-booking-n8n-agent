@@ -26,7 +26,7 @@
         "filters": {
           "includeSpamTrash": false,
           "includeDrafts": false,
-          "q": "in:inbox -from:salon@example.com",
+          "q": "in:inbox subject:(Bella Vitta) -from:salon@example.com",
           "readStatus": "unread"
         }
       },
@@ -262,7 +262,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "nome_cliente": "={{ $fromAI('nome_cliente', 'Nome completo da cliente conforme informado no e-mail', 'string') }}",
-            "email_cliente": "={{ $('Normalize Incoming Email').first().json.email_cliente }}",
+            "email_cliente": "={{ $('Normalize Incoming Email').item.json.email_cliente }}",
             "nome_servico": "={{ $fromAI('nome_servico', 'Nome exato do serviço do catálogo Bella Vitta (ex.: Corte de Cabelo Feminino, Escova Progressiva, Coloração, Manicure, Pedicure, Design de Sobrancelha)', 'string') }}",
             "data_agendamento": "={{ $fromAI('data_agendamento', 'Data desejada no formato DD/MM/AAAA (ex.: 20/12/2026)', 'string') }}",
             "hora_agendamento": "={{ $fromAI('hora_agendamento', 'Horário desejado no formato HH:MM em 24h (ex.: 09:30, 14:00)', 'string') }}",
@@ -330,7 +330,7 @@
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "email_cliente": "={{ $('Normalize Incoming Email').first().json.email_cliente }}",
+            "email_cliente": "={{ $('Normalize Incoming Email').item.json.email_cliente }}",
             "include_past": "={{ $fromAI('include_past', 'Set true only if the client explicitly asks for past/completed appointments; otherwise false', 'boolean', false) }}"
           },
           "schema": [
@@ -371,7 +371,7 @@
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "email_cliente": "={{ $('Normalize Incoming Email').first().json.email_cliente }}",
+            "email_cliente": "={{ $('Normalize Incoming Email').item.json.email_cliente }}",
             "id_agendamento": "={{ $fromAI('id_agendamento', 'Código id_agendamento (ex.: BV-20261220-1000-1234), ou string vazia se a cliente informou apenas data e hora', 'string', '') }}",
             "data_agendamento": "={{ $fromAI('data_agendamento', 'Data do agendamento a cancelar no formato DD/MM/AAAA, ou string vazia se informou o id_agendamento', 'string', '') }}",
             "hora_agendamento": "={{ $fromAI('hora_agendamento', 'Horário do agendamento a cancelar no formato HH:MM, ou string vazia se informou o id_agendamento', 'string', '') }}"
@@ -418,7 +418,7 @@
         "resource": "message",
         "operation": "reply",
         "authentication": "oAuth2",
-        "messageId": "={{ $('Normalize Incoming Email').first().json.message_id }}",
+        "messageId": "={{ $('Normalize Incoming Email').item.json.message_id }}",
         "emailType": "text",
         "message": "={{ $('Bella Vitta AI Agent').item.json.output }}",
         "options": {
@@ -451,7 +451,7 @@
         "resource": "message",
         "operation": "reply",
         "authentication": "oAuth2",
-        "messageId": "={{ $('Normalize Incoming Email').first().json.message_id }}",
+        "messageId": "={{ $('Normalize Incoming Email').item.json.message_id }}",
         "emailType": "text",
         "message": "Olá! Recebemos o seu e-mail, mas enfrentamos uma instabilidade temporária ao processar sua solicitação. Por favor, tente responder novamente em alguns instantes.\n\nAtenciosamente,\nEquipe Salão Bella Vitta",
         "options": {
@@ -466,6 +466,180 @@
           "id": "0MjGLuvlWJX6WOJh",
           "name": "Gmail account"
         }
+      }
+    },
+    {
+      "id": "4a8c6d43-e50e-47cc-b64e-067430b49a1f",
+      "name": "Log Received Email",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "category",
+              "id": "category",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "source",
+              "id": "source",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "status",
+              "id": "status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "emailCliente",
+              "id": "emailCliente",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "input_object",
+              "id": "input_object",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "output_object",
+              "id": "output_object",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "category": "recebimento_email",
+            "emailCliente": "={{ $('Normalize Incoming Email').item.json.email_cliente }}",
+            "input_object": "={{ JSON.stringify($('On Incoming Client Email').item.json) }}",
+            "output_object": "={{ JSON.stringify($('Normalize Incoming Email').item.json) }}",
+            "source": "email",
+            "status": "recebido"
+          }
+        },
+        "dataTableId": {
+          "__rl": true,
+          "cachedResultName": "action_logs",
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH"
+        },
+        "operation": "insert",
+        "resource": "row"
+      }
+    },
+    {
+      "id": "c7d4e957-c67a-47bb-a22d-cca40be422b1",
+      "name": "Log Sent Reply",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1900,
+        0
+      ],
+      "parameters": {
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "category",
+              "id": "category",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "source",
+              "id": "source",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "status",
+              "id": "status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "emailCliente",
+              "id": "emailCliente",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "input_object",
+              "id": "input_object",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "output_object",
+              "id": "output_object",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "category": "envio_email",
+            "emailCliente": "={{ $('Normalize Incoming Email').item.json.email_cliente }}",
+            "input_object": "={{ JSON.stringify({ to: $('Normalize Incoming Email').item.json.email_cliente, subject: $('Normalize Incoming Email').item.json.assunto, in_reply_to_message_id: $('Normalize Incoming Email').item.json.message_id, body: $('Bella Vitta AI Agent').item.json.output }) }}",
+            "output_object": "={{ JSON.stringify($('Reply to Client Email').item.json) }}",
+            "source": "email",
+            "status": "enviado"
+          }
+        },
+        "dataTableId": {
+          "__rl": true,
+          "cachedResultName": "action_logs",
+          "mode": "id",
+          "value": "W3yScSypdj1Ye6ZH"
+        },
+        "operation": "insert",
+        "resource": "row"
       }
     }
   ],
@@ -486,17 +660,6 @@
         [
           {
             "node": "Is Valid Client Email?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Valid Client Email?": {
-      "main": [
-        [
-          {
-            "node": "Bella Vitta AI Agent",
             "type": "main",
             "index": 0
           }
@@ -586,9 +749,62 @@
           }
         ]
       ]
+    },
+    "Is Valid Client Email?": {
+      "main": [
+        [
+          {
+            "node": "Log Received Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Received Email": {
+      "main": [
+        [
+          {
+            "node": "Bella Vitta AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to Client Email": {
+      "main": [
+        [
+          {
+            "node": "Log Sent Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "nodeGroups": [],
+  "nodeGroups": [
+    {
+      "id": "5814d23b-3e26-4758-8683-70ae776e1ed4",
+      "name": "Receive and log email",
+      "nodeNames": [
+        "Normalize Incoming Email",
+        "Is Valid Client Email?",
+        "Log Received Email"
+      ],
+      "description": "Extracts sender, subject and body, drops self/noreply senders, and logs the received email"
+    },
+    {
+      "id": "dd57c403-4663-481d-93fe-ff78029b5274",
+      "name": "Reply and log",
+      "nodeNames": [
+        "Reply to Client Email",
+        "Log Sent Reply"
+      ],
+      "description": "Replies on the client thread and logs the sent message in action_logs"
+    }
+  ],
   "settings": {
     "timezone": "America/Sao_Paulo",
     "executionOrder": "v1"
